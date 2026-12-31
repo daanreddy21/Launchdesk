@@ -1,0 +1,41 @@
+services:
+  - type: web
+    name: launchdesk-api
+    runtime: node
+    rootDir: server
+    plan: starter
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 5000
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_UNPOOLED
+        sync: false
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: AWS_ENDPOINT_URL_S3
+        sync: false
+      - key: AWS_REGION
+        sync: false
+      - key: NEON_BUCKET_NAME
+        value: uploads
+      - key: JWT_SECRET
+        generateValue: true
+      - key: FRONTEND_URL
+        sync: false
+      - key: PUBLIC_SITE_URL
+        sync: false
+      - key: ADSENSE_ENABLED
+        value: "false"
+      - key: ADSENSE_PUBLISHER_ID
+        value: ""
+      - key: ADSENSE_ADS_TXT_LINE
+        value: ""

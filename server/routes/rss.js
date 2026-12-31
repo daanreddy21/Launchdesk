@@ -26,10 +26,12 @@ router.get('/jobs.rss', async (req, res) => {
 
     const { rows } = await pool.query(`
       SELECT j.id, j.title, j.category, j.work_mode, j.job_type, j.location, j.salary_display,
+             j.salary_verified, j.source_name, j.is_third_party,
              j.description, j.created_at, c.name AS company_name
       FROM jobs j
       JOIN companies c ON c.id = j.company_id
       WHERE j.status = 'Live'
+        AND (j.deadline IS NULL OR j.deadline >= CURRENT_DATE)
       ORDER BY j.created_at DESC
       LIMIT 100
     `);
@@ -37,9 +39,9 @@ router.get('/jobs.rss', async (req, res) => {
     const itemsXml = rows
       .map((job) => {
         const link = `${frontendBase}/jobs/${job.id}?source=RSS`;
-        const summary = `${job.company_name} · ${job.location} (${job.work_mode}) · ${job.job_type}${
-          job.salary_display ? ` · ${job.salary_display}` : ''
-        } — ${job.description}`;
+        const salaryPart = job.salary_verified && job.salary_display ? ` · ${job.salary_display}` : '';
+        const sourcePart = job.is_third_party && job.source_name ? ` [Source: ${job.source_name}]` : '';
+        const summary = `${job.company_name} · ${job.location} (${job.work_mode}) · ${job.job_type}${salaryPart}${sourcePart} — ${job.description}`;
         return `    <item>
       <title>${escapeXml(`${job.title} at ${job.company_name}`)}</title>
       <link>${escapeXml(link)}</link>

@@ -1,0 +1,30 @@
+# Launchdesk robots.txt
+# Permits legitimate search and advertising crawlers on public pages.
+# Blocks private admin dashboards and non-public API endpoints.
+
+User-agent: Googlebot
+Allow: /
+Allow: /api/jobs
+Allow: /api/companies
+Allow: /api/settings
+Disallow: /admin
+Disallow: /admin/
+Disallow: /api/auth
+Disallow: /api/analytics
+Disallow: /api/reports
+Disallow: /api/upload
+
+User-agent: Mediapartners-Google
+Allow: /
+
+User-agent: AdsBot-Google
+Allow: /
+
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /api/auth
+Disallow: /api/analytics
+Disallow: /api/reports
+Disallow: /api/upload

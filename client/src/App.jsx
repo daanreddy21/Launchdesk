@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-route
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { SavedJobsProvider } from './context/SavedJobsContext';
 import { SettingsProvider } from './context/SettingsContext';
+import { usePageMeta } from './lib/seo';
 
 import { HomePage } from './pages/HomePage';
 
@@ -12,6 +13,33 @@ const JobDetailPage = lazy(() =>
 );
 const CompaniesPage = lazy(() =>
   import('./pages/CompaniesPage').then((m) => ({ default: m.CompaniesPage }))
+);
+const NotFoundPage = lazy(() =>
+  import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage }))
+);
+const AboutPage = lazy(() =>
+  import('./pages/info/AboutPage').then((m) => ({ default: m.AboutPage }))
+);
+const ContactPage = lazy(() =>
+  import('./pages/info/ContactPage').then((m) => ({ default: m.ContactPage }))
+);
+const PrivacyPolicyPage = lazy(() =>
+  import('./pages/info/PrivacyPolicyPage').then((m) => ({ default: m.PrivacyPolicyPage }))
+);
+const TermsPage = lazy(() =>
+  import('./pages/info/TermsPage').then((m) => ({ default: m.TermsPage }))
+);
+const DisclaimerPage = lazy(() =>
+  import('./pages/info/DisclaimerPage').then((m) => ({ default: m.DisclaimerPage }))
+);
+const CookiePolicyPage = lazy(() =>
+  import('./pages/info/CookiePolicyPage').then((m) => ({ default: m.CookiePolicyPage }))
+);
+const FaqPage = lazy(() =>
+  import('./pages/info/FaqPage').then((m) => ({ default: m.FaqPage }))
+);
+const ReportJobPage = lazy(() =>
+  import('./pages/info/ReportJobPage').then((m) => ({ default: m.ReportJobPage }))
 );
 const AdminLoginPage = lazy(() =>
   import('./pages/admin/AdminLoginPage').then((m) => ({ default: m.AdminLoginPage }))
@@ -34,6 +62,9 @@ const AdminAnalyticsPage = lazy(() =>
 const AdminSettingsPage = lazy(() =>
   import('./pages/admin/AdminSettingsPage').then((m) => ({ default: m.AdminSettingsPage }))
 );
+const AdminReportsPage = lazy(() =>
+  import('./pages/admin/AdminReportsPage').then((m) => ({ default: m.AdminReportsPage }))
+);
 
 function RouteFallback() {
   return (
@@ -46,6 +77,7 @@ function RouteFallback() {
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
   const location = useLocation();
+  usePageMeta({ noindex: true });
 
   if (loading) {
     return (
@@ -74,6 +106,16 @@ export default function App() {
                 <Route path="/" element={<HomePage />} />
                 <Route path="/jobs/:id" element={<JobDetailPage />} />
                 <Route path="/companies" element={<CompaniesPage />} />
+
+                {/* Public Information & Legal Pages */}
+                <Route path="/about" element={<AboutPage />} />
+                <Route path="/contact" element={<ContactPage />} />
+                <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+                <Route path="/terms" element={<TermsPage />} />
+                <Route path="/disclaimer" element={<DisclaimerPage />} />
+                <Route path="/cookie-policy" element={<CookiePolicyPage />} />
+                <Route path="/faq" element={<FaqPage />} />
+                <Route path="/report-job" element={<ReportJobPage />} />
 
                 {/* Admin Authentication */}
                 <Route path="/admin/login" element={<AdminLoginPage />} />
@@ -135,8 +177,16 @@ export default function App() {
                     </ProtectedRoute>
                   }
                 />
+                <Route
+                  path="/admin/reports"
+                  element={
+                    <ProtectedRoute>
+                      <AdminReportsPage />
+                    </ProtectedRoute>
+                  }
+                />
 
-                <Route path="*" element={<Navigate to="/" replace />} />
+                <Route path="*" element={<NotFoundPage />} />
               </Routes>
             </Suspense>
           </SavedJobsProvider>

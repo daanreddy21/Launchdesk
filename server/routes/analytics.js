@@ -18,6 +18,8 @@ router.get('/analytics', requireAuth, async (req, res) => {
       sourcesRes,
       expiringRes,
       missingApplyRes,
+      expiredLiveRes,
+      openReportsRes,
     ] = await Promise.all([
       pool.query(
         `SELECT
@@ -87,6 +89,18 @@ router.get('/analytics', requireAuth, async (req, res) => {
         FROM jobs j
         WHERE j.status != 'Closed' AND (j.apply_url IS NULL OR TRIM(j.apply_url) = '' OR TRIM(j.apply_url) = 'https://')
       `),
+      pool.query(`
+        SELECT j.id, j.title, c.name AS company_name, j.deadline
+        FROM jobs j
+        JOIN companies c ON c.id = j.company_id
+        WHERE j.status = 'Live' AND j.deadline IS NOT NULL AND j.deadline < CURRENT_DATE
+        ORDER BY j.deadline ASC
+      `),
+      pool.query(`
+        SELECT COUNT(*)::int AS count
+        FROM job_reports
+        WHERE status = 'Open'
+      `),
     ]);
 
     const jobStats = jobStatsRes.rows[0];
@@ -124,9 +138,12 @@ router.get('/analytics', requireAuth, async (req, res) => {
       needsAttention: {
         expiringCount: expiringRes.rows.length,
         expiringJobs: expiringRes.rows,
+        expiredLiveCount: expiredLiveRes.rows.length,
+        expiredLiveJobs: expiredLiveRes.rows,
         draftsCount: jobStats.drafts,
         missingApplyUrlCount: missingApplyRes.rows.length,
         missingApplyJobs: missingApplyRes.rows,
+        openReportsCount: openReportsRes.rows[0]?.count || 0,
       },
     });
   } catch (err) {

@@ -1,8 +1,15 @@
 const bcrypt = require('bcryptjs');
-const pool = require('./pool');
+const { createPool } = require('./pool');
+
+// Use direct unpooled connection for schema migrations when configured (Neon best practice)
+const migrationPool = createPool(process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL, {
+  max: 4,
+  statementTimeoutMs: 30000,
+  queryTimeoutMs: 30000,
+});
 
 async function initDatabase() {
-  const client = await pool.connect();
+  const client = await migrationPool.connect();
 
   try {
     await client.query('BEGIN');
@@ -62,10 +69,39 @@ async function initDatabase() {
       );
     `);
 
-    // Ensure skills, education & image_url columns exist if table pre-existed
+    // Ensure skills, education, image_url & trust/editorial columns exist if table pre-existed
     await client.query(`ALTER TABLE jobs ADD COLUMN IF NOT EXISTS skills JSONB NOT NULL DEFAULT '[]'::jsonb;`);
     await client.query(`ALTER TABLE jobs ADD COLUMN IF NOT EXISTS education TEXT NOT NULL DEFAULT 'Any Graduate';`);
     await client.query(`ALTER TABLE jobs ADD COLUMN IF NOT EXISTS image_url TEXT NOT NULL DEFAULT '';`);
+    await client.query(`ALTER TABLE jobs ADD COLUMN IF NOT EXISTS banner_template TEXT NOT NULL DEFAULT 'split-indigo';`);
+    await client.query(`ALTER TABLE jobs ADD COLUMN IF NOT EXISTS banner_color TEXT NOT NULL DEFAULT '#4F46E5';`);
+    await client.query(`ALTER TABLE jobs ADD COLUMN IF NOT EXISTS banner_custom BOOLEAN NOT NULL DEFAULT false;`);
+    await client.query(`ALTER TABLE jobs ADD COLUMN IF NOT EXISTS eligibility TEXT NOT NULL DEFAULT '';`);
+    await client.query(`ALTER TABLE jobs ADD COLUMN IF NOT EXISTS application_process TEXT NOT NULL DEFAULT '';`);
+    await client.query(`ALTER TABLE jobs ADD COLUMN IF NOT EXISTS source_url TEXT NOT NULL DEFAULT '';`);
+    await client.query(`ALTER TABLE jobs ADD COLUMN IF NOT EXISTS source_name TEXT NOT NULL DEFAULT '';`);
+    await client.query(`ALTER TABLE jobs ADD COLUMN IF NOT EXISTS is_third_party BOOLEAN NOT NULL DEFAULT false;`);
+    await client.query(`ALTER TABLE jobs ADD COLUMN IF NOT EXISTS editorial_guidance TEXT NOT NULL DEFAULT '';`);
+    await client.query(`ALTER TABLE jobs ADD COLUMN IF NOT EXISTS salary_verified BOOLEAN NOT NULL DEFAULT false;`);
+    await client.query(`ALTER TABLE jobs ADD COLUMN IF NOT EXISTS is_verified BOOLEAN NOT NULL DEFAULT false;`);
+    await client.query(`ALTER TABLE jobs ADD COLUMN IF NOT EXISTS last_verified_at TIMESTAMPTZ;`);
+    await client.query(`ALTER TABLE jobs ADD COLUMN IF NOT EXISTS verified_by TEXT NOT NULL DEFAULT '';`);
+
+    // 7. Job reports table (suspicious/fake job moderation queue)
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS job_reports (
+        id SERIAL PRIMARY KEY,
+        job_id INTEGER REFERENCES jobs(id) ON DELETE SET NULL,
+        job_ref TEXT NOT NULL DEFAULT '',
+        reason TEXT NOT NULL,
+        details TEXT NOT NULL DEFAULT '',
+        reporter_email TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL CHECK (status IN ('Open', 'Reviewed', 'Resolved', 'Dismissed')) DEFAULT 'Open',
+        admin_notes TEXT NOT NULL DEFAULT '',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+    `);
 
     // 4. Job analytics events table
     await client.query(`
@@ -103,24 +139,36 @@ async function initDatabase() {
       );
     `);
 
-    // Helpful indexes for filtering & analytics
+    // Helpful indexes for filtering, duplicate checks, reporting & analytics
     await client.query(`CREATE INDEX IF NOT EXISTS idx_jobs_status_created ON jobs (status, created_at DESC);`);
     await client.query(`CREATE INDEX IF NOT EXISTS idx_jobs_category ON jobs (category);`);
     await client.query(`CREATE INDEX IF NOT EXISTS idx_jobs_work_mode ON jobs (work_mode);`);
     await client.query(`CREATE INDEX IF NOT EXISTS idx_jobs_job_type ON jobs (job_type);`);
     await client.query(`CREATE INDEX IF NOT EXISTS idx_jobs_company ON jobs (company_id);`);
+    await client.query(`CREATE INDEX IF NOT EXISTS idx_jobs_title_company ON jobs (LOWER(TRIM(title)), company_id);`);
     await client.query(`CREATE INDEX IF NOT EXISTS idx_analytics_created ON job_analytics_events (created_at DESC, event_type);`);
+    await client.query(`CREATE INDEX IF NOT EXISTS idx_job_reports_status ON job_reports (status, created_at DESC);`);
 
-    // Seed Admins (idempotent upsert)
-    const ownerHash = await bcrypt.hash('Admin@123', 10);
-    const editorHash = await bcrypt.hash('Editor@123', 10);
+    // Seed Admins only when admins table is empty (or using explicitly provided init env vars)
+    const { rows: existingAdmins } = await client.query('SELECT COUNT(*)::int AS count FROM admins');
+    if (existingAdmins[0].count === 0) {
+      const ownerPass = process.env.ADMIN_INIT_PASSWORD || (process.env.NODE_ENV !== 'production' ? 'Admin@123' : '');
+      const editorPass = process.env.EDITOR_INIT_PASSWORD || (process.env.NODE_ENV !== 'production' ? 'Editor@123' : '');
+      if (!ownerPass || !editorPass) {
+        throw new Error('ADMIN_INIT_PASSWORD and EDITOR_INIT_PASSWORD are required to seed admins in production');
+      }
+      const ownerEmail = String(process.env.ADMIN_INIT_EMAIL || 'admin@company.com').trim().toLowerCase();
+      const editorEmail = String(process.env.EDITOR_INIT_EMAIL || 'editor@company.com').trim().toLowerCase();
+      const ownerHash = await bcrypt.hash(ownerPass, 12);
+      const editorHash = await bcrypt.hash(editorPass, 12);
 
-    await client.query(
-      `INSERT INTO admins (email, password_hash, role)
-       VALUES ($1, $2, 'Owner'), ($3, $4, 'Editor')
-       ON CONFLICT (email) DO NOTHING`,
-      ['admin@company.com', ownerHash, 'editor@company.com', editorHash]
-    );
+      await client.query(
+        `INSERT INTO admins (email, password_hash, role)
+         VALUES ($1, $2, 'Owner'), ($3, $4, 'Editor')
+         ON CONFLICT (email) DO NOTHING`,
+        [ownerEmail, ownerHash, editorEmail, editorHash]
+      );
+    }
 
     // Seed Site Settings
     await client.query(
@@ -456,11 +504,11 @@ async function initDatabase() {
 
 if (require.main === module) {
   initDatabase()
-    .then(() => pool.end())
+    .then(() => migrationPool.end())
     .then(() => process.exit(0))
     .catch((err) => {
       console.error(err);
-      process.exit(1);
+      migrationPool.end().finally(() => process.exit(1));
     });
 }
 

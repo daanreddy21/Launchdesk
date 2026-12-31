@@ -13,10 +13,12 @@
 }
 
 @layer base {
-  html {
+  html,
+  body {
     font-family: var(--font-sans);
     background-color: #F8FAFC;
     color: #0F172A;
+    overflow-x: clip;
   }
 
   :where(a:any-link, button, input, select, textarea, [tabindex]):focus-visible {

@@ -46,11 +46,12 @@ export function AdminSettingsPage() {
   }, [settings]);
 
   useEffect(() => {
+    if (user?.role !== 'Owner') return;
     api
       .get('/users')
       .then(({ data }) => setAdmins(data.users || []))
       .catch(() => {});
-  }, []);
+  }, [user?.role]);
 
   const handleLogoUpload = async (e) => {
     const file = e.target.files?.[0];
@@ -278,7 +279,8 @@ export function AdminSettingsPage() {
           </div>
         </section>
 
-        {/* Admin users & roles */}
+        {/* Admin users & roles (Owner only) */}
+        {user?.role === 'Owner' && (
         <section className="bg-white rounded-2xl border border-[#E2E8F0] p-6 space-y-4">
           <h2 className="text-sm font-bold text-[#0F172A]">Admin users &amp; roles</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -292,7 +294,6 @@ export function AdminSettingsPage() {
             ))}
           </div>
 
-          {user?.role === 'Owner' && (
             <form onSubmit={handleCreateAdmin} className="pt-4 border-t border-[#E2E8F0] grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
               <div>
                 <label htmlFor="new-admin-email" className="block text-xs font-medium text-[#64748B] mb-1">
@@ -316,10 +317,10 @@ export function AdminSettingsPage() {
                   id="new-admin-password"
                   type="password"
                   required
-                  minLength={6}
+                  minLength={8}
                   value={newAdminPassword}
                   onChange={(e) => setNewAdminPassword(e.target.value)}
-                  placeholder="Min 6 chars"
+                  placeholder="Min 8 chars"
                   className="w-full rounded-xl border border-[#E2E8F0] px-3 py-2 text-sm"
                 />
               </div>
@@ -344,8 +345,8 @@ export function AdminSettingsPage() {
                 Add admin
               </button>
             </form>
-          )}
         </section>
+        )}
 
         {/* Alerts & SEO */}
         <section className="bg-white rounded-2xl border border-[#E2E8F0] p-6 space-y-4">

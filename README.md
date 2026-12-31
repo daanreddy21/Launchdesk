@@ -48,20 +48,20 @@ Launchdesk/
 
 ---
 
-## Admin & Editor Credentials
+## Admin & Editor Access
 
 The Admin Console is **not linked in the public navbar** and is accessed directly via URL:
 
 - **Admin Console URL:** `http://localhost:5173/admin` (or `/admin/login`)
 
-Seeded by [server/db/init.js](server/db/init.js):
+Initial admin accounts can be bootstrapped via [server/db/init.js](server/db/init.js) using `ADMIN_INIT_EMAIL` / `ADMIN_INIT_PASSWORD` and `EDITOR_INIT_EMAIL` / `EDITOR_INIT_PASSWORD` environment variables:
 
-| Role | Email (User ID) | Password | Permissions |
-| :--- | :--- | :--- | :--- |
-| **Owner** | `admin@company.com` | `Admin@123` | Full access (jobs, companies, uploads, analytics, settings, add/remove admin users) |
-| **Editor** | `editor@company.com` | `Editor@123` | Manage jobs, companies, uploads, analytics, and general settings |
+| Role | Permissions |
+| :--- | :--- |
+| **Owner** | Full access (jobs, companies, uploads, analytics, settings, add/remove admin users) |
+| **Editor** | Manage jobs, companies, uploads, reports, analytics, and general settings |
 
-> **Security Tip:** Before deploying publicly, rotate these seeded passwords or create new admin users under **Settings → Admin users & roles**.
+> **Security Tip:** Never commit real passwords or `.env` files. Rotate any previously seeded development credentials before deploying publicly using **Settings → Admin users & roles** (Owner account).
 
 ---
 

@@ -5,6 +5,11 @@ const pool = require('../db/pool');
 const { JWT_SECRET, requireAuth, requireOwner } = require('../middleware/auth');
 
 const router = express.Router();
+const BCRYPT_ROUNDS = 12;
+
+function isValidEmail(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
 
 // POST /api/auth/login
 router.post('/auth/login', async (req, res) => {
@@ -30,11 +35,11 @@ router.post('/auth/login', async (req, res) => {
       return res.status(401).json({ error: 'Invalid email or password' });
     }
 
-    const expiresIn = rememberMe ? '30d' : '7d';
+    const expiresIn = rememberMe ? '7d' : '12h';
     const token = jwt.sign(
       { id: admin.id, email: admin.email, role: admin.role },
       JWT_SECRET,
-      { expiresIn }
+      { algorithm: 'HS256', expiresIn }
     );
 
     return res.json({
@@ -69,8 +74,8 @@ router.get('/auth/me', requireAuth, async (req, res) => {
   }
 });
 
-// GET /api/users (Admin users & roles in Settings)
-router.get('/users', requireAuth, async (_req, res) => {
+// GET /api/users (Admin users & roles in Settings - Owner only)
+router.get('/users', requireAuth, requireOwner, async (_req, res) => {
   try {
     const { rows } = await pool.query(
       'SELECT id, email, role, created_at FROM admins ORDER BY id ASC'
@@ -86,12 +91,18 @@ router.get('/users', requireAuth, async (_req, res) => {
 router.post('/users', requireAuth, requireOwner, async (req, res) => {
   try {
     const { email, password, role } = req.body || {};
-    if (!email || !password) {
-      return res.status(400).json({ error: 'Email and password are required' });
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    const rawPassword = String(password || '');
+
+    if (!cleanEmail || !isValidEmail(cleanEmail)) {
+      return res.status(400).json({ error: 'A valid email address is required' });
     }
+    if (rawPassword.length < 8) {
+      return res.status(400).json({ error: 'Password must be at least 8 characters long' });
+    }
+
     const cleanRole = role === 'Owner' ? 'Owner' : 'Editor';
-    const cleanEmail = String(email).trim().toLowerCase();
-    const hash = await bcrypt.hash(String(password), 10);
+    const hash = await bcrypt.hash(rawPassword, BCRYPT_ROUNDS);
 
     const { rows } = await pool.query(
       `INSERT INTO admins (email, password_hash, role)
@@ -110,10 +121,13 @@ router.post('/users', requireAuth, requireOwner, async (req, res) => {
   }
 });
 
-// DELETE /api/users/:id
+// DELETE /api/users/:id (Owner only)
 router.delete('/users/:id', requireAuth, requireOwner, async (req, res) => {
   try {
     const targetId = Number(req.params.id);
+    if (!Number.isInteger(targetId) || targetId <= 0) {
+      return res.status(400).json({ error: 'Invalid user ID' });
+    }
     if (targetId === req.user.id) {
       return res.status(400).json({ error: 'Cannot delete your own account' });
     }

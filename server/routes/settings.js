@@ -43,6 +43,21 @@ router.put('/settings', requireAuth, async (req, res) => {
       rss_path,
     } = req.body || {};
 
+    if (logo_url !== undefined && String(logo_url).trim()) {
+      const cleanLogo = String(logo_url).trim();
+      const okRelative = cleanLogo.startsWith('/') && !cleanLogo.startsWith('//');
+      if (!okRelative) {
+        try {
+          const parsed = new URL(cleanLogo);
+          if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+            return res.status(400).json({ error: 'Site logo URL must use https:// or http://' });
+          }
+        } catch {
+          return res.status(400).json({ error: 'Site logo URL must be a valid URL' });
+        }
+      }
+    }
+
     const existingRes = await pool.query('SELECT * FROM site_settings WHERE id = 1');
     const existing = existingRes.rows[0] || {
       site_name: 'Launchdesk',
@@ -94,15 +109,22 @@ router.post('/alerts', async (req, res) => {
   try {
     const { email, query = '', filters = {} } = req.body || {};
     const cleanEmail = String(email || '').trim().toLowerCase();
-    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    if (!cleanEmail || cleanEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       return res.status(400).json({ error: 'Please enter a valid email address' });
+    }
+    const cleanQuery = String(query || '').trim().slice(0, 200);
+    const safeFilters =
+      filters && typeof filters === 'object' && !Array.isArray(filters) ? filters : {};
+    const filtersJson = JSON.stringify(safeFilters);
+    if (filtersJson.length > 2000) {
+      return res.status(400).json({ error: 'Filter payload too large' });
     }
 
     const { rows } = await pool.query(
       `INSERT INTO saved_searches (email, query, filters)
        VALUES ($1, $2, $3::jsonb)
-       RETURNING *`,
-      [cleanEmail, String(query).trim(), JSON.stringify(filters || {})]
+       RETURNING id, query, filters, created_at`,
+      [cleanEmail, cleanQuery, filtersJson]
     );
 
     return res.status(201).json({

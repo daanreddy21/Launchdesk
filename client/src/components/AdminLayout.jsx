@@ -7,6 +7,7 @@ import {
   Building2,
   BarChart3,
   Settings,
+  Flag,
   Menu,
   X,
   ExternalLink,
@@ -14,12 +15,14 @@ import {
 import { LaunchdeskLogo } from './LaunchdeskLogo';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
+import { usePageMeta } from '../lib/seo';
 
 const NAV_ITEMS = [
   { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/admin/jobs', label: 'All jobs', icon: Briefcase, end: true },
   { to: '/admin/jobs/new', label: 'Post a job', icon: PlusCircle, end: true },
   { to: '/admin/companies', label: 'Companies', icon: Building2, end: true },
+  { to: '/admin/reports', label: 'Reports', icon: Flag, end: true },
   { to: '/admin/analytics', label: 'Analytics', icon: BarChart3, end: true },
   { to: '/admin/settings', label: 'Settings', icon: Settings, end: true },
 ];
@@ -29,6 +32,8 @@ export function AdminLayout({ children }) {
   const { settings } = useSettings();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  usePageMeta({ noindex: true });
 
   const handleSignOut = () => {
     logout();
@@ -86,7 +91,7 @@ export function AdminLayout({ children }) {
       </nav>
 
       <div className="p-4 border-t border-[#E2E8F0] text-xs text-[#64748B]">
-        <div className="truncate font-medium text-[#0F172A]">{user?.email || 'admin@company.com'}</div>
+        <div className="truncate font-medium text-[#0F172A]">{user?.email || 'Signed in admin'}</div>
         <div className="flex items-center justify-between mt-1">
           <span className="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-[#64748B]">
             {user?.role || 'Owner'}

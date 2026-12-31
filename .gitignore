@@ -2,6 +2,8 @@
 .env
 .env.local
 server/.env
+client/.env
+client/.env.local
 node_modules/
 server/node_modules/
 client/node_modules/

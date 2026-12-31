@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Bell, CheckCircle2 } from 'lucide-react';
 import { ModalDialog } from './ModalDialog';
-import { api } from '../lib/api';
+import { api, getRssUrl } from '../lib/api';
 
 export function AlertModal({ open, onClose, initialQuery = '', initialFilters = {} }) {
   const [email, setEmail] = useState('');
@@ -9,6 +9,12 @@ export function AlertModal({ open, onClose, initialQuery = '', initialFilters = 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [savedMsg, setSavedMsg] = useState('');
+
+  useEffect(() => {
+    if (open) {
+      setQuery(initialQuery);
+    }
+  }, [open, initialQuery]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -57,7 +63,16 @@ export function AlertModal({ open, onClose, initialQuery = '', initialFilters = 
           <div>
             <p className="font-medium">{savedMsg}</p>
             <p className="text-xs text-[#065F46]/80 mt-1">
-              You can also subscribe via our live <a href="/jobs.rss" className="underline font-medium">RSS feed</a>.
+              You can also subscribe via our live{' '}
+              <a
+                href={getRssUrl()}
+                target="_blank"
+                rel="noreferrer"
+                className="underline font-medium"
+              >
+                RSS feed
+              </a>
+              .
             </p>
             <button
               type="button"
@@ -99,7 +114,7 @@ export function AlertModal({ open, onClose, initialQuery = '', initialFilters = 
               id="alert-query"
               name="query"
               type="text"
-              value={query || initialQuery}
+              value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="e.g. React, Product Designer, Remote"
               className="w-full rounded-xl border border-[#E2E8F0] px-3.5 py-2.5 text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#4F46E5]"
