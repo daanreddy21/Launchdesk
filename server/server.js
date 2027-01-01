@@ -1,4 +1,5 @@
 const path = require('path');
+const fs = require('fs');
 require('dotenv').config({ path: path.resolve(__dirname, '.env') });
 
 const express = require('express');
@@ -125,6 +126,28 @@ app.use('/api', reportsRoutes);
 // RSS Feed & SEO endpoints (sitemap.xml, robots.txt)
 app.use('/', rssRoutes);
 app.use('/', seoRoutes);
+
+// Optional single-server SPA hosting (used when client/dist exists, e.g. full-stack Hostinger Node deploy)
+const clientDistDir = path.resolve(__dirname, '../client/dist');
+const clientIndexHtml = path.join(clientDistDir, 'index.html');
+if (fs.existsSync(clientIndexHtml)) {
+  app.use(
+    '/assets',
+    express.static(path.join(clientDistDir, 'assets'), {
+      maxAge: '365d',
+      immutable: true,
+    })
+  );
+  app.use(express.static(clientDistDir, { index: false, maxAge: '1h' }));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api/')) return next();
+    if (req.path.startsWith('/admin')) {
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    }
+    res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+    return res.sendFile(clientIndexHtml);
+  });
+}
 
 // Global error handler (never expose internal stack or database errors in 5xx responses)
 app.use((err, _req, res, _next) => {

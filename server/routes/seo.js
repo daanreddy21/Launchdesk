@@ -1,7 +1,10 @@
 const express = require('express');
+const fs = require('fs');
+const path = require('path');
 const pool = require('../db/pool');
 
 const router = express.Router();
+const CLIENT_INDEX_PATH = path.resolve(__dirname, '../../client/dist/index.html');
 
 const STATIC_PUBLIC_PATHS = [
   { path: '/', changefreq: 'daily', priority: '1.0' },
@@ -158,7 +161,11 @@ router.get('/ads.txt', (_req, res) => {
 async function handleJobShareMeta(req, res) {
   try {
     const jobId = Number(req.params.id);
+    const isSpaJobRoute = req.path.startsWith('/jobs/') && fs.existsSync(CLIENT_INDEX_PATH);
     if (!Number.isInteger(jobId) || jobId <= 0) {
+      if (isSpaJobRoute) {
+        return res.status(404).set('X-Robots-Tag', 'noindex, nofollow').sendFile(CLIENT_INDEX_PATH);
+      }
       return res.status(404).send('Job not found');
     }
 
@@ -172,6 +179,9 @@ async function handleJobShareMeta(req, res) {
     );
 
     if (rows.length === 0) {
+      if (isSpaJobRoute) {
+        return res.status(404).set('X-Robots-Tag', 'noindex, nofollow').sendFile(CLIENT_INDEX_PATH);
+      }
       return res.status(404).send('Job not found');
     }
 
@@ -190,11 +200,7 @@ async function handleJobShareMeta(req, res) {
     const requestOrigin = `${req.protocol}://${req.get('host')}`.replace(/\/+$/, '');
     const shouldRedirect = baseUrl && baseUrl !== requestOrigin;
 
-    const html = `<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <title>${escapeXml(title)}</title>
+    const ogTagsBlock = `  <title>${escapeXml(title)}</title>
   <meta name="description" content="${escapeXml(description)}" />
   <link rel="canonical" href="${escapeXml(jobPageUrl)}" />
   <meta property="og:site_name" content="Launchdesk" />
@@ -214,7 +220,25 @@ ${
     : `  <meta name="twitter:card" content="summary" />`
 }
   <meta name="twitter:title" content="${escapeXml(title)}" />
-  <meta name="twitter:description" content="${escapeXml(description)}" />
+  <meta name="twitter:description" content="${escapeXml(description)}" />`;
+
+    // When Express also serves the built SPA (single-host deployment e.g. Hostinger), inject OG tags directly into index.html
+    if (req.path.startsWith('/jobs/') && fs.existsSync(CLIENT_INDEX_PATH)) {
+      const spaHtml = fs.readFileSync(CLIENT_INDEX_PATH, 'utf8');
+      const cleanedHtml = spaHtml
+        .replace(/<title>[\s\S]*?<\/title>/i, '')
+        .replace(/<meta\s+name=["']description["'][^>]*>/i, '');
+      const injectedHtml = cleanedHtml.replace('</head>', `${ogTagsBlock}\n  </head>`);
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+      return res.send(injectedHtml);
+    }
+
+    const html = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+${ogTagsBlock}
 ${shouldRedirect ? `  <meta http-equiv="refresh" content="0;url=${escapeXml(jobPageUrl)}" />` : ''}
 </head>
 <body>
