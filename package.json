@@ -1,11 +1,4 @@
 {
-  "name": "launchdesk",
-  "private": true,
-  "scripts": {
-    "build": "npm install --prefix server --omit=dev && npm install --prefix client --include=dev && npm run build --prefix client",
-    "start": "node server/server.js",
-    "db:init": "node server/db/init.js"
-  },
   "dependencies": {
     "@neon/config": "^1.14.13",
     "@neon/env": "^2.1.16"
