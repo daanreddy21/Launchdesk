@@ -13,9 +13,11 @@ const {
 
 const router = express.Router();
 
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024 },
+  limits: { fileSize: MAX_IMAGE_BYTES },
   fileFilter: (_req, file, cb) => {
     if (file.mimetype && ALLOWED_IMAGE_MIMES.has(file.mimetype.toLowerCase())) {
       return cb(null, true);
@@ -31,6 +33,10 @@ router.post('/upload', requireAuth, upload.single('file'), async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ error: 'No image file provided (field name: file)' });
+    }
+
+    if (!Buffer.isBuffer(req.file.buffer) || req.file.buffer.length > MAX_IMAGE_BYTES) {
+      return res.status(400).json({ error: 'Image file exceeds the 5 MB maximum size limit' });
     }
 
     const detected = detectRasterImage(req.file.buffer);
