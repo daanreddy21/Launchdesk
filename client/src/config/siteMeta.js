@@ -10,11 +10,11 @@ export const SITE_META = {
     'https://chat.whatsapp.com/J7rOir9g3QS5zuOacnFCp6?s=cl&p=a&iam=2',
 
   // Configuration placeholders — must be completed and reviewed before production launch
-  operatorLegalName: '[OPERATOR_OR_COMPANY_LEGAL_NAME]',
-  registeredLocation: '[CITY, STATE, INDIA]',
-  grievanceOfficerName: '[GRIEVANCE_OFFICER_NAME]',
-  governingJurisdiction: '[CITY / STATE COURTS, INDIA]',
-  policyEffectiveDate: '[EFFECTIVE_DATE — e.g., 30 December 2026]',
+  operatorLegalName: 'LaunchDesk Jobs',
+  registeredLocation: 'Tirupati, Andhra Pradesh, India',
+  grievanceOfficerName: 'Daan Reddy A',
+  governingJurisdiction: 'Tirupati, Andhra Pradesh, India',
+  policyEffectiveDate: '30 December 2026',
   get adsenseStatusNote() {
     return isAdSenseLive()
       ? 'Google AdSense advertising is active on permitted public content pages.'
