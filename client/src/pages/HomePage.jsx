@@ -4,7 +4,6 @@ import {
   Search,
   MapPin,
   Bookmark,
-  SlidersHorizontal,
   ArrowRight,
   MessageCircle,
   X,
@@ -14,9 +13,16 @@ import {
   Calendar,
   ShieldCheck,
   Globe,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { PublicLayout } from '../components/PublicLayout';
 import { CompanyAvatar } from '../components/CompanyAvatar';
+import {
+  JobFilterBar,
+  EXPERIENCE_OPTIONS,
+  POSTED_DATE_OPTIONS,
+} from '../components/JobFilterBar';
 import { RichText } from '../components/RichText';
 import { AdSlot } from '../components/AdSlot';
 import { useSavedJobs } from '../context/SavedJobsContext';
@@ -27,14 +33,24 @@ import { usePageMeta } from '../lib/seo';
 import { ADSENSE_CONFIG } from '../lib/adsense';
 import { SITE_META } from '../config/siteMeta';
 
-const JOB_TYPES = ['Full-time', 'Part-time', 'Internship', 'Contract'];
-const WORK_MODES = ['Remote', 'Hybrid', 'On-site'];
-const EXPERIENCE_LEVELS = ['Fresher', '1-3 yrs', '3-6 yrs', '6+ yrs'];
-const POSTED_OPTIONS = [
-  { label: '24 hours', value: '24h' },
-  { label: '7 days', value: '7d' },
-  { label: '30 days', value: '30d' },
-];
+const PAGE_SIZE = 20;
+
+function parseListParam(val) {
+  if (!val) return [];
+  return String(val)
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+function getPlainExcerpt(text) {
+  if (!text) return '';
+  return String(text)
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/[*_`>#]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
 function WorkModeBadge({ mode }) {
   if (mode === 'Remote') {
@@ -62,20 +78,33 @@ export function HomePage() {
   const [appliedQuery, setAppliedQuery] = useState(() => searchParams.get('q') || '');
   const [appliedLocation, setAppliedLocation] = useState(() => searchParams.get('location') || '');
 
-  const [selectedJobTypes, setSelectedJobTypes] = useState([]);
-  const [selectedWorkModes, setSelectedWorkModes] = useState([]);
-  const [selectedExperience, setSelectedExperience] = useState([]);
-  const [selectedPosted, setSelectedPosted] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState(() => searchParams.get('category') || '');
-  const [selectedCompanyId, setSelectedCompanyId] = useState(() => searchParams.get('company_id') || '');
-  const [sortBy, setSortBy] = useState('newest');
+  const [selectedJobTypes, setSelectedJobTypes] = useState(() =>
+    parseListParam(searchParams.get('job_type'))
+  );
+  const [selectedWorkModes, setSelectedWorkModes] = useState(() =>
+    parseListParam(searchParams.get('work_mode'))
+  );
+  const [selectedExperience, setSelectedExperience] = useState(() =>
+    parseListParam(searchParams.get('experience'))
+  );
+  const [selectedPosted, setSelectedPosted] = useState(() => searchParams.get('posted') || '');
+  const [selectedCategory, setSelectedCategory] = useState(
+    () => searchParams.get('category') || ''
+  );
+  const [selectedCompanyId, setSelectedCompanyId] = useState(
+    () => searchParams.get('company_id') || ''
+  );
+  const [sortBy, setSortBy] = useState(() => searchParams.get('sort') || 'newest');
+  const [page, setPage] = useState(() =>
+    Math.max(1, parseInt(searchParams.get('page'), 10) || 1)
+  );
 
   const [jobs, setJobs] = useState([]);
   const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState('');
   const [selectedJobId, setSelectedJobId] = useState(null);
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   usePageMeta({
     title: `${settings.site_name} — ${settings.tagline}`,
@@ -88,11 +117,51 @@ export function HomePage() {
   // Debounce search inputs for responsive filtering without excessive requests
   useEffect(() => {
     const t = setTimeout(() => {
-      setAppliedQuery(queryInput.trim());
-      setAppliedLocation(locationInput.trim());
+      const nextQ = queryInput.trim();
+      const nextLoc = locationInput.trim();
+      setAppliedQuery((prev) => {
+        if (prev !== nextQ) setPage(1);
+        return nextQ;
+      });
+      setAppliedLocation((prev) => {
+        if (prev !== nextLoc) setPage(1);
+        return nextLoc;
+      });
     }, 250);
     return () => clearTimeout(t);
   }, [queryInput, locationInput]);
+
+  // Keep URL query parameters synchronized with active search, filters, sort, and page
+  useEffect(() => {
+    const next = new URLSearchParams();
+    if (appliedQuery) next.set('q', appliedQuery);
+    if (appliedLocation) next.set('location', appliedLocation);
+    if (selectedCategory) next.set('category', selectedCategory);
+    if (selectedCompanyId) next.set('company_id', selectedCompanyId);
+    if (selectedJobTypes.length) next.set('job_type', selectedJobTypes.join(','));
+    if (selectedWorkModes.length) next.set('work_mode', selectedWorkModes.join(','));
+    if (selectedExperience.length) next.set('experience', selectedExperience.join(','));
+    if (selectedPosted) next.set('posted', selectedPosted);
+    if (sortBy && sortBy !== 'newest') next.set('sort', sortBy);
+    if (page > 1) next.set('page', String(page));
+
+    if (next.toString() !== searchParams.toString()) {
+      setSearchParams(next, { replace: true });
+    }
+  }, [
+    appliedQuery,
+    appliedLocation,
+    selectedCategory,
+    selectedCompanyId,
+    selectedJobTypes,
+    selectedWorkModes,
+    selectedExperience,
+    selectedPosted,
+    sortBy,
+    page,
+    searchParams,
+    setSearchParams,
+  ]);
 
   const fetchJobs = useCallback(
     async (signal) => {
@@ -102,7 +171,8 @@ export function HomePage() {
         const params = {
           status: 'Live',
           sort: sortBy,
-          limit: 50,
+          page,
+          limit: PAGE_SIZE,
         };
         if (appliedQuery) params.q = appliedQuery;
         if (appliedLocation) params.location = appliedLocation;
@@ -115,17 +185,24 @@ export function HomePage() {
 
         const { data } = await cachedGet('/jobs', { params, signal });
         const fetched = data.jobs || [];
+        const totalCount = data.total ?? fetched.length;
+        const pagesCount = data.totalPages ?? Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+
         setJobs(fetched);
-        setTotal(data.total ?? fetched.length);
+        setTotal(totalCount);
+        setTotalPages(pagesCount);
         setSelectedJobId((prev) => {
           if (prev && fetched.some((j) => j.id === prev)) return prev;
           return fetched[0]?.id || null;
         });
       } catch (err) {
         if (err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED') return;
-        setFetchError('Unable to load job openings right now. Please check your connection and try again.');
+        setFetchError(
+          'Unable to load job openings right now. Please check your connection and try again.'
+        );
         setJobs([]);
         setTotal(0);
+        setTotalPages(1);
       } finally {
         if (!signal?.aborted) setLoading(false);
       }
@@ -140,6 +217,7 @@ export function HomePage() {
       selectedCategory,
       selectedCompanyId,
       sortBy,
+      page,
     ]
   );
 
@@ -153,18 +231,27 @@ export function HomePage() {
     setter((prev) =>
       prev.includes(value) ? prev.filter((item) => item !== value) : [...prev, value]
     );
+    setPage(1);
+  };
+
+  const handleSelectPosted = (value) => {
+    setSelectedPosted((prev) => (prev === value ? '' : value));
+    setPage(1);
+  };
+
+  const handleApplyMobileFilters = ({ jobTypes, workModes, experience, posted }) => {
+    setSelectedJobTypes(jobTypes);
+    setSelectedWorkModes(workModes);
+    setSelectedExperience(experience);
+    setSelectedPosted(posted);
+    setPage(1);
   };
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
     setAppliedQuery(queryInput.trim());
     setAppliedLocation(locationInput.trim());
-    const next = new URLSearchParams(searchParams);
-    if (queryInput.trim()) next.set('q', queryInput.trim());
-    else next.delete('q');
-    if (locationInput.trim()) next.set('location', locationInput.trim());
-    else next.delete('location');
-    setSearchParams(next, { replace: true });
+    setPage(1);
     document.getElementById('job-directory')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
@@ -179,30 +266,89 @@ export function HomePage() {
     setSelectedPosted('');
     setSelectedCategory('');
     setSelectedCompanyId('');
-    setSearchParams({}, { replace: true });
+    setPage(1);
   };
 
-  const activeFilterCount =
+  const dropdownFilterCount =
     selectedJobTypes.length +
     selectedWorkModes.length +
     selectedExperience.length +
-    (selectedPosted ? 1 : 0) +
-    (selectedCategory ? 1 : 0) +
-    (selectedCompanyId ? 1 : 0);
+    (selectedPosted ? 1 : 0);
 
-  const hasActiveFilters = Boolean(appliedQuery || appliedLocation || activeFilterCount > 0);
+  const hasActiveFilters = Boolean(
+    appliedQuery ||
+      appliedLocation ||
+      selectedCategory ||
+      selectedCompanyId ||
+      dropdownFilterCount > 0
+  );
 
   const activeChips = useMemo(() => {
     const chips = [];
-    if (appliedQuery) chips.push({ key: 'q', label: `"${appliedQuery}"`, onRemove: () => { setQueryInput(''); setAppliedQuery(''); } });
-    if (appliedLocation) chips.push({ key: 'loc', label: appliedLocation, onRemove: () => { setLocationInput(''); setAppliedLocation(''); } });
-    if (selectedCategory) chips.push({ key: 'cat', label: selectedCategory, onRemove: () => setSelectedCategory('') });
-    selectedJobTypes.forEach((v) => chips.push({ key: `jt-${v}`, label: v, onRemove: () => toggleFilter(setSelectedJobTypes, v) }));
-    selectedWorkModes.forEach((v) => chips.push({ key: `wm-${v}`, label: v, onRemove: () => toggleFilter(setSelectedWorkModes, v) }));
-    selectedExperience.forEach((v) => chips.push({ key: `exp-${v}`, label: v, onRemove: () => toggleFilter(setSelectedExperience, v) }));
+    if (appliedQuery) {
+      chips.push({
+        key: 'q',
+        label: `"${appliedQuery}"`,
+        onRemove: () => {
+          setQueryInput('');
+          setAppliedQuery('');
+          setPage(1);
+        },
+      });
+    }
+    if (appliedLocation) {
+      chips.push({
+        key: 'loc',
+        label: appliedLocation,
+        onRemove: () => {
+          setLocationInput('');
+          setAppliedLocation('');
+          setPage(1);
+        },
+      });
+    }
+    if (selectedCategory) {
+      chips.push({
+        key: 'cat',
+        label: selectedCategory,
+        onRemove: () => {
+          setSelectedCategory('');
+          setPage(1);
+        },
+      });
+    }
+    selectedJobTypes.forEach((v) =>
+      chips.push({
+        key: `jt-${v}`,
+        label: v,
+        onRemove: () => toggleFilter(setSelectedJobTypes, v),
+      })
+    );
+    selectedWorkModes.forEach((v) =>
+      chips.push({
+        key: `wm-${v}`,
+        label: v,
+        onRemove: () => toggleFilter(setSelectedWorkModes, v),
+      })
+    );
+    selectedExperience.forEach((v) => {
+      const opt = EXPERIENCE_OPTIONS.find((o) => o.value === v);
+      chips.push({
+        key: `exp-${v}`,
+        label: opt?.label || v,
+        onRemove: () => toggleFilter(setSelectedExperience, v),
+      });
+    });
     if (selectedPosted) {
-      const opt = POSTED_OPTIONS.find((o) => o.value === selectedPosted);
-      chips.push({ key: 'post', label: `Last ${opt?.label || selectedPosted}`, onRemove: () => setSelectedPosted('') });
+      const opt = POSTED_DATE_OPTIONS.find((o) => o.value === selectedPosted);
+      chips.push({
+        key: 'post',
+        label: opt?.label || selectedPosted,
+        onRemove: () => {
+          setSelectedPosted('');
+          setPage(1);
+        },
+      });
     }
     if (selectedCompanyId) {
       chips.push({
@@ -210,9 +356,7 @@ export function HomePage() {
         label: 'Company filter',
         onRemove: () => {
           setSelectedCompanyId('');
-          const next = new URLSearchParams(searchParams);
-          next.delete('company_id');
-          setSearchParams(next, { replace: true });
+          setPage(1);
         },
       });
     }
@@ -226,8 +370,6 @@ export function HomePage() {
     selectedExperience,
     selectedPosted,
     selectedCompanyId,
-    searchParams,
-    setSearchParams,
   ]);
 
   const selectedJob = jobs.find((j) => j.id === selectedJobId) || jobs[0] || null;
@@ -240,98 +382,17 @@ export function HomePage() {
     setSelectedJobId(jobId);
   };
 
-  const filterSidebarContent = (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold text-[#0F172A]">Filters</h2>
-        {hasActiveFilters && (
-          <button
-            type="button"
-            onClick={clearAllFilters}
-            className="text-xs font-medium text-[#4F46E5] hover:underline"
-          >
-            Reset all
-          </button>
-        )}
-      </div>
-
-      <fieldset className="space-y-2.5">
-        <legend className="text-xs font-semibold uppercase tracking-wider text-[#64748B] mb-2">
-          Job type
-        </legend>
-        {JOB_TYPES.map((type) => (
-          <label key={type} className="flex items-center gap-2.5 cursor-pointer text-sm text-[#0F172A] py-0.5">
-            <input
-              type="checkbox"
-              checked={selectedJobTypes.includes(type)}
-              onChange={() => toggleFilter(setSelectedJobTypes, type)}
-              className="w-4 h-4 rounded border-[#CBD5E1] accent-[#4F46E5]"
-            />
-            <span>{type}</span>
-          </label>
-        ))}
-      </fieldset>
-
-      <fieldset className="space-y-2.5 pt-4 border-t border-[#E2E8F0]">
-        <legend className="text-xs font-semibold uppercase tracking-wider text-[#64748B] mb-2">
-          Work mode
-        </legend>
-        {WORK_MODES.map((mode) => (
-          <label key={mode} className="flex items-center gap-2.5 cursor-pointer text-sm text-[#0F172A] py-0.5">
-            <input
-              type="checkbox"
-              checked={selectedWorkModes.includes(mode)}
-              onChange={() => toggleFilter(setSelectedWorkModes, mode)}
-              className="w-4 h-4 rounded border-[#CBD5E1] accent-[#4F46E5]"
-            />
-            <span>{mode}</span>
-          </label>
-        ))}
-      </fieldset>
-
-      <fieldset className="space-y-2.5 pt-4 border-t border-[#E2E8F0]">
-        <legend className="text-xs font-semibold uppercase tracking-wider text-[#64748B] mb-2">
-          Experience
-        </legend>
-        {EXPERIENCE_LEVELS.map((exp) => (
-          <label key={exp} className="flex items-center gap-2.5 cursor-pointer text-sm text-[#0F172A] py-0.5">
-            <input
-              type="checkbox"
-              checked={selectedExperience.includes(exp)}
-              onChange={() => toggleFilter(setSelectedExperience, exp)}
-              className="w-4 h-4 rounded border-[#CBD5E1] accent-[#4F46E5]"
-            />
-            <span>{exp}</span>
-          </label>
-        ))}
-      </fieldset>
-
-      <fieldset className="space-y-2.5 pt-4 border-t border-[#E2E8F0]">
-        <legend className="text-xs font-semibold uppercase tracking-wider text-[#64748B] mb-2">
-          Posted
-        </legend>
-        {POSTED_OPTIONS.map((opt) => (
-          <label key={opt.value} className="flex items-center gap-2.5 cursor-pointer text-sm text-[#0F172A] py-0.5">
-            <input
-              type="checkbox"
-              checked={selectedPosted === opt.value}
-              onChange={() =>
-                setSelectedPosted((prev) => (prev === opt.value ? '' : opt.value))
-              }
-              className="w-4 h-4 rounded border-[#CBD5E1] accent-[#4F46E5]"
-            />
-            <span>{opt.label}</span>
-          </label>
-        ))}
-      </fieldset>
-    </div>
-  );
+  const handlePageChange = (nextPage) => {
+    if (nextPage < 1 || nextPage > totalPages || nextPage === page) return;
+    setPage(nextPage);
+    document.getElementById('job-directory')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   return (
     <PublicLayout>
       {/* Hero Banner */}
       <section className="bg-[#0F172A] text-white border-b border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
             <div className="max-w-2xl">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-[#10B981] text-xs font-medium mb-3">
@@ -381,6 +442,7 @@ export function HomePage() {
                     onClick={() => {
                       setQueryInput('');
                       setAppliedQuery('');
+                      setPage(1);
                     }}
                     aria-label="Clear search query"
                     className="p-1 rounded-md text-[#94A3B8] hover:text-[#0F172A]"
@@ -412,6 +474,7 @@ export function HomePage() {
                     onClick={() => {
                       setLocationInput('');
                       setAppliedLocation('');
+                      setPage(1);
                     }}
                     aria-label="Clear location"
                     className="p-1 rounded-md text-[#94A3B8] hover:text-[#0F172A]"
@@ -437,7 +500,10 @@ export function HomePage() {
             <button
               type="button"
               aria-pressed={!selectedCategory}
-              onClick={() => setSelectedCategory('')}
+              onClick={() => {
+                setSelectedCategory('');
+                setPage(1);
+              }}
               className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
                 !selectedCategory
                   ? 'bg-[#4F46E5] text-white'
@@ -451,7 +517,10 @@ export function HomePage() {
                 key={cat}
                 type="button"
                 aria-pressed={selectedCategory === cat}
-                onClick={() => setSelectedCategory((prev) => (prev === cat ? '' : cat))}
+                onClick={() => {
+                  setSelectedCategory((prev) => (prev === cat ? '' : cat));
+                  setPage(1);
+                }}
                 className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
                   selectedCategory === cat
                     ? 'bg-[#4F46E5] text-white'
@@ -468,40 +537,29 @@ export function HomePage() {
       {/* Main Directory Layout */}
       <section
         id="job-directory"
-        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8"
+        className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-7"
       >
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Mobile filter bar */}
-          <div className="lg:hidden flex items-center justify-between gap-2.5">
-            <button
-              type="button"
-              aria-expanded={mobileFiltersOpen}
-              aria-controls="mobile-filters-panel"
-              onClick={() => setMobileFiltersOpen((v) => !v)}
-              className="inline-flex items-center gap-2 min-h-[40px] px-3.5 py-2 rounded-xl bg-white border border-[#E2E8F0] text-sm font-medium text-[#0F172A] hover:bg-slate-50"
-            >
-              <SlidersHorizontal className="w-4 h-4 text-[#4F46E5]" aria-hidden="true" />
-              <span>Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}</span>
-            </button>
-          </div>
+        {/* Sticky Horizontal Dropdown Filter Bar (Desktop/Tablet) + Mobile Drawer */}
+        <JobFilterBar
+          selectedJobTypes={selectedJobTypes}
+          selectedWorkModes={selectedWorkModes}
+          selectedExperience={selectedExperience}
+          selectedPosted={selectedPosted}
+          onToggleJobType={(val) => toggleFilter(setSelectedJobTypes, val)}
+          onToggleWorkMode={(val) => toggleFilter(setSelectedWorkModes, val)}
+          onToggleExperience={(val) => toggleFilter(setSelectedExperience, val)}
+          onSelectPosted={handleSelectPosted}
+          onApplyMobileFilters={handleApplyMobileFilters}
+          onClearAll={clearAllFilters}
+          activeFilterCount={dropdownFilterCount}
+          hasActiveFilters={hasActiveFilters}
+        />
 
-          {mobileFiltersOpen && (
-            <div
-              id="mobile-filters-panel"
-              className="lg:hidden bg-white rounded-2xl border border-[#E2E8F0] p-5"
-            >
-              {filterSidebarContent}
-            </div>
-          )}
-
-          {/* Left Sidebar (Desktop) */}
-          <aside className="hidden lg:block lg:col-span-3 bg-white rounded-2xl border border-[#E2E8F0] p-5 sticky top-20">
-            {filterSidebarContent}
-          </aside>
-
-          {/* Center Job List */}
-          <div className="lg:col-span-5 space-y-4 min-w-0">
-            {/* Results Header */}
+        {/* Two-Column Optimized Desktop Layout (55% Job List / 45% Sticky Preview) */}
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,55fr)_minmax(0,45fr)] lg:gap-[20px] gap-6 items-start">
+          {/* Left Job Listings Column (55%) */}
+          <div className="space-y-4 min-w-0">
+            {/* Results Header (directly below filter bar, above job listings) */}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-base font-bold text-[#0F172A] tabular-nums" aria-live="polite">
                 {loading
@@ -516,7 +574,10 @@ export function HomePage() {
                 <select
                   id="sort-jobs"
                   value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value)}
+                  onChange={(e) => {
+                    setSortBy(e.target.value);
+                    setPage(1);
+                  }}
                   className="text-xs font-medium text-[#0F172A] bg-white border border-[#E2E8F0] rounded-lg px-2.5 py-1.5"
                 >
                   <option value="newest">Newest</option>
@@ -613,13 +674,14 @@ export function HomePage() {
                 )}
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-3.5">
                 {jobs.map((job) => {
                   const isSelected = selectedJob?.id === job.id;
                   const saved = isJobSaved(job.id);
                   const allSkills = Array.isArray(job.skills) ? job.skills : [];
-                  const skills = allSkills.slice(0, 3);
-                  const extraSkills = Math.max(0, allSkills.length - 3);
+                  const skills = allSkills.slice(0, 4);
+                  const extraSkills = Math.max(0, allSkills.length - 4);
+                  const excerpt = getPlainExcerpt(job.description);
 
                   return (
                     <article
@@ -640,7 +702,7 @@ export function HomePage() {
                             height={180}
                             loading="lazy"
                             decoding="async"
-                            className="w-full aspect-[16/9] sm:w-44 sm:shrink-0 rounded-xl object-contain bg-white border border-[#E2E8F0]"
+                            className="w-full aspect-[16/9] sm:w-44 lg:w-48 sm:shrink-0 rounded-xl object-contain bg-white border border-[#E2E8F0]"
                           />
                         ) : (
                           <CompanyAvatar
@@ -655,12 +717,13 @@ export function HomePage() {
                               <Link
                                 to={`/jobs/${job.id}?source=Search`}
                                 onClick={(e) => e.stopPropagation()}
-                                className="font-bold text-base text-[#0F172A] hover:text-[#4F46E5] transition-colors block leading-snug line-clamp-2"
+                                className="font-bold text-base sm:text-[17px] text-[#0F172A] hover:text-[#4F46E5] transition-colors block leading-snug line-clamp-2"
                               >
                                 {job.title}
                               </Link>
                               <p className="text-xs font-semibold text-[#475569] mt-1 truncate">
-                                {job.company_name} · <span className="font-normal text-[#64748B]">{job.location}</span>
+                                {job.company_name} ·{' '}
+                                <span className="font-normal text-[#64748B]">{job.location}</span>
                               </p>
                             </div>
 
@@ -682,6 +745,12 @@ export function HomePage() {
                               {saved ? 'Saved' : 'Save'}
                             </button>
                           </div>
+
+                          {excerpt && (
+                            <p className="mt-2 text-xs text-[#64748B] leading-relaxed line-clamp-2">
+                              {excerpt}
+                            </p>
+                          )}
 
                           <div className="mt-3 flex flex-wrap items-center gap-1.5">
                             <WorkModeBadge mode={job.work_mode} />
@@ -722,7 +791,10 @@ export function HomePage() {
 
                           <div className="mt-3 pt-2.5 border-t border-[#F1F5F9] flex items-center justify-between gap-2 text-xs text-[#64748B]">
                             <div className="flex items-center gap-3 min-w-0">
-                              <span>{formatShortDate(job.created_at) || formatRelativeTime(job.created_at)}</span>
+                              <span>
+                                {formatShortDate(job.created_at) ||
+                                  formatRelativeTime(job.created_at)}
+                              </span>
                               {job.deadline && (
                                 <span className="inline-flex items-center gap-1 truncate">
                                   <Calendar className="w-3 h-3 shrink-0" aria-hidden="true" />
@@ -744,6 +816,62 @@ export function HomePage() {
                   );
                 })}
 
+                {/* Pagination */}
+                {totalPages > 1 && (
+                  <nav
+                    aria-label="Job listings pagination"
+                    className="pt-2 flex flex-wrap items-center justify-between gap-3"
+                  >
+                    <p className="text-xs text-[#64748B] tabular-nums">
+                      Page {page} of {totalPages}
+                    </p>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={page <= 1}
+                        onClick={() => handlePageChange(page - 1)}
+                        className="inline-flex items-center gap-1 h-9 px-3 rounded-lg border border-[#E2E8F0] bg-white text-xs font-medium text-[#0F172A] hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none"
+                      >
+                        <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                        Prev
+                      </button>
+                      {Array.from({ length: totalPages }, (_, i) => i + 1)
+                        .filter(
+                          (p) =>
+                            p === 1 || p === totalPages || Math.abs(p - page) <= 1
+                        )
+                        .map((p, idx, arr) => (
+                          <span key={p} className="inline-flex items-center gap-1.5">
+                            {idx > 0 && arr[idx - 1] !== p - 1 && (
+                              <span className="px-1 text-xs text-[#94A3B8]">…</span>
+                            )}
+                            <button
+                              type="button"
+                              aria-current={p === page ? 'page' : undefined}
+                              onClick={() => handlePageChange(p)}
+                              className={`h-9 min-w-[36px] px-2.5 rounded-lg border text-xs font-semibold tabular-nums transition-colors ${
+                                p === page
+                                  ? 'bg-[#4F46E5] border-[#4F46E5] text-white'
+                                  : 'bg-white border-[#E2E8F0] text-[#0F172A] hover:bg-slate-50'
+                              }`}
+                            >
+                              {p}
+                            </button>
+                          </span>
+                        ))}
+                      <button
+                        type="button"
+                        disabled={page >= totalPages}
+                        onClick={() => handlePageChange(page + 1)}
+                        className="inline-flex items-center gap-1 h-9 px-3 rounded-lg border border-[#E2E8F0] bg-white text-xs font-medium text-[#0F172A] hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none"
+                      >
+                        Next
+                        <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </nav>
+                )}
+
                 <AdSlot
                   slotId={ADSENSE_CONFIG.feedSlotId}
                   disabled={loading || Boolean(fetchError) || jobs.length === 0}
@@ -753,8 +881,8 @@ export function HomePage() {
             )}
           </div>
 
-          {/* Right Sticky Preview Card (Desktop) */}
-          <aside className="hidden lg:block lg:col-span-4 sticky top-20">
+          {/* Right Sticky Preview Column (45%, Desktop) */}
+          <aside className="hidden lg:block lg:sticky lg:top-[132px]">
             {loading ? (
               <div className="bg-white rounded-2xl border border-[#E2E8F0] p-6 space-y-4 animate-pulse">
                 <div className="flex items-center justify-between">
@@ -771,7 +899,7 @@ export function HomePage() {
                 <div className="h-11 bg-slate-200 rounded-xl mt-4" />
               </div>
             ) : selectedJob ? (
-              <div className="bg-white rounded-2xl border border-[#E2E8F0] overflow-hidden">
+              <div className="bg-white rounded-2xl border border-[#E2E8F0] overflow-hidden max-h-[calc(100vh-148px)] overflow-y-auto">
                 {selectedJob.image_url && (
                   <img
                     src={selectedJob.image_url}
@@ -879,7 +1007,7 @@ export function HomePage() {
       {/* WhatsApp Community Banner */}
       <section
         aria-labelledby="whatsapp-community-heading"
-        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2 pb-4"
+        className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 pt-2 pb-4"
       >
         <div className="bg-white rounded-2xl border border-[#E2E8F0] p-6 sm:p-8 flex flex-col md:flex-row md:items-center md:justify-between gap-5">
           <div className="max-w-2xl space-y-2">
