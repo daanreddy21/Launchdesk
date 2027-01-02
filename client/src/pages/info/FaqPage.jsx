@@ -6,35 +6,39 @@ import { SITE_META } from '../../config/siteMeta';
 const FAQS = [
   {
     q: 'Do job seekers need to create an account or sign in?',
-    a: 'No. Launchdesk requires zero sign-up for job seekers. You can search, filter, bookmark roles, and follow official apply links directly.',
+    a: 'No. Launchdesk requires zero sign-up for job seekers. You can search, filter, bookmark jobs locally on your device, and open official company apply links directly.',
   },
   {
     q: 'Does Launchdesk charge any fee to apply for jobs or internships?',
-    a: 'No. Launchdesk is free for job seekers. Never pay money, security deposits, or training fees to any recruiter or third party claiming to represent a listing found online.',
+    a: 'No. Browsing Launchdesk, joining our WhatsApp community, and applying through official job links are completely free. Never pay registration fees, security deposits, or training charges to anyone claiming to represent a job listing.',
+  },
+  {
+    q: 'How do job updates via WhatsApp Community work?',
+    a: 'Instead of email-based alert forms, we share job updates through the optional Launchdesk WhatsApp Community. Joining is voluntary, you do not submit your phone number to Launchdesk through any website form, and you can leave the WhatsApp community anytime. You can also follow newly published listings via our live RSS feed (/jobs.rss).',
+  },
+  {
+    q: 'What happened to email job alerts ("Save this search")?',
+    a: 'Email-based job alert subscriptions have been discontinued. If you previously entered an email address before alerts were retired and would like that record deleted immediately, please email launchdesk.jobs@gmail.com and we will remove it.',
   },
   {
     q: 'How do applications work?',
-    a: 'Launchdesk is a job discovery platform. Clicking "Apply on company site" redirects you to the external application link or email configured for that listing. Your resume and application details are submitted directly to the hiring organization, not stored on Launchdesk.',
+    a: 'Launchdesk is a job discovery platform. Clicking "Apply on company site" sends you to the external application link or hiring portal specified for that role. Your resume and application details go directly to the hiring organization rather than staying on Launchdesk.',
   },
   {
     q: 'Where are my "Saved" jobs stored?',
-    a: 'Bookmarked jobs are stored strictly in your own web browser’s localStorage. Clearing your browser storage or switching devices will reset your saved list.',
-  },
-  {
-    q: 'How do Job Alerts work right now?',
-    a: 'When you submit your email in the "Save this search" / Alerts modal, your email address and selected filters are saved in our database. Note that automated alert email delivery is not yet active in the current release—you can subscribe to our live RSS feed (/jobs.rss) for real-time updates or email us to remove your saved alert record.',
+    a: 'Bookmarked jobs are stored only in your own web browser’s localStorage. Clearing your browser site data or opening Launchdesk on a different device will start a fresh saved list.',
   },
   {
     q: 'Does Launchdesk guarantee interviews or job placement?',
-    a: 'No. Launchdesk provides job discovery listings for informational purposes and cannot guarantee shortlisting, interviews, or employment outcomes.',
+    a: 'No. Launchdesk organizes public job discovery links and cannot guarantee shortlisting, interview calls, or job offers. Always confirm final role terms on the hiring company’s official site.',
   },
   {
     q: 'How can I report a fake, expired, or suspicious job listing?',
-    a: 'Please use our Report a Fake or Suspicious Job page (/report-job) or email us directly so we can review and remove misleading or expired openings.',
+    a: 'Please submit the listing on our Report a Fake or Suspicious Job page (/report-job) or write to us directly so we can review and remove misleading or expired posts.',
   },
   {
-    q: 'How can a company update or remove its job listing?',
-    a: `Company representatives can contact ${SITE_META.contactEmail} with the listing URL and official company domain email to request edits or removal.`,
+    q: 'How can an employer update or remove its listing?',
+    a: `Company representatives can email ${SITE_META.contactEmail} from an official company email address with the listing link to request updates or removal.`,
   },
 ];
 
@@ -44,7 +48,7 @@ export function FaqPage() {
   return (
     <InfoPageLayout
       title="Frequently Asked Questions"
-      subtitle={`Common questions from freshers, interns, experienced candidates, and employers using ${settings.site_name}.`}
+      subtitle={`Helpful answers for students, freshers, experienced job seekers, and employers using ${settings.site_name}.`}
       badge="Help center"
       currentPath="/faq"
     >

@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { AlertTriangle, ShieldCheck } from 'lucide-react';
 import { InfoPageLayout } from '../../components/InfoPageLayout';
 import { useSettings } from '../../context/SettingsContext';
 import { SITE_META } from '../../config/siteMeta';
@@ -10,79 +9,81 @@ export function DisclaimerPage() {
   return (
     <InfoPageLayout
       title="Disclaimer"
-      subtitle={`Important information about job listings, third-party applications, and candidate safety on ${settings.site_name}.`}
+      subtitle={`Effective ${SITE_META.policyEffectiveDate} · Important guidance on job listings, external links, and hiring safety`}
       badge="Important notice"
       currentPath="/disclaimer"
     >
-      <div className="rounded-xl bg-amber-50 border border-amber-200 p-4 flex items-start gap-3 text-amber-950">
-        <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
-        <p className="text-xs leading-relaxed">
-          <strong>Verify before applying:</strong> {settings.site_name} is an independent job
-          discovery platform. Always confirm eligibility, deadlines, compensation, and recruiter
-          authenticity directly on the hiring organization&apos;s official career website before
-          submitting personal documents or attending interviews.
+      <section className="space-y-2">
+        <h2 className="text-lg font-bold text-[#0F172A]">1. Discovery Purpose Only</h2>
+        <p className="text-sm text-[#475569] leading-relaxed">
+          {settings.site_name} is an independent job discovery platform built to help students,
+          fresh graduates, interns, and working professionals locate openings more easily. We
+          publish structured summaries and direct links to third-party opportunities for general
+          informational use.
         </p>
-      </div>
-
-      <section className="space-y-2.5">
-        <h2 className="text-base font-bold text-[#0F172A]">1. Job discovery platform only</h2>
-        <p>
-          {settings.site_name} publishes job, internship, and fresher opportunity summaries for
-          informational and career-discovery purposes. Unless explicitly stated otherwise,{' '}
-          {settings.site_name} is not the hiring employer, does not conduct interviews, and is not a
-          partner or authorized representative of the companies listed on the site.
-        </p>
-      </section>
-
-      <section className="space-y-2.5">
-        <h2 className="text-base font-bold text-[#0F172A]">2. No guarantee of employment</h2>
-        <p>
-          Listing an opening on {settings.site_name} does <strong>not guarantee</strong> job
-          availability, application review, interview shortlisting, salary figures, or an offer of
-          employment. All hiring criteria, selection timelines, and final decisions rest solely with
-          the respective employer.
-        </p>
-      </section>
-
-      <section className="space-y-2.5">
-        <h2 className="text-base font-bold text-[#0F172A]">3. Verification through official company sources</h2>
-        <p>
-          Employers may close roles early, update role requirements, or modify application links at
-          any time. Job seekers are strongly advised to verify all recruitment details through the
-          company&apos;s official website, verified career domain, or official HR channels before
-          proceeding.
-        </p>
-      </section>
-
-      <section className="space-y-2.5">
-        <h2 className="text-base font-bold text-[#0F172A]">4. Anti-fraud &amp; zero-fee warning</h2>
-        <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-4 flex items-start gap-3">
-          <ShieldCheck className="w-5 h-5 text-[#10B981] shrink-0 mt-0.5" aria-hidden="true" />
-          <div className="text-xs text-[#475569] space-y-1.5 leading-relaxed">
-            <p>
-              {settings.site_name} does not charge candidates any registration, placement, or
-              application fee.
-            </p>
-            <p>
-              Never pay money, security deposits, training charges, or share bank/UPI OTPs with
-              anyone promising a job or interview. If you encounter a suspicious listing,{' '}
-              <Link to="/report-job" className="text-[#4F46E5] font-semibold underline">
-                report it immediately
-              </Link>
-              .
-            </p>
-          </div>
-        </div>
       </section>
 
       <section className="space-y-2">
-        <h2 className="text-base font-bold text-[#0F172A]">5. Listing takedown or correction requests</h2>
-        <p>
-          If you represent a listed company and wish to update or remove a job posting, please email{' '}
+        <h2 className="text-lg font-bold text-[#0F172A]">
+          2. Third-Party Listings &amp; Changing Availability
+        </h2>
+        <p className="text-sm text-[#475569] leading-relaxed">
+          While we review and organize openings carefully and include a &ldquo;Last verified&rdquo;
+          note where checked, we cannot continuously monitor every employer&rsquo;s internal hiring
+          status. Employers may pause hiring, adjust eligibility criteria or compensation, or close
+          an application link at any time without notifying {settings.site_name}.
+        </p>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-lg font-bold text-[#0F172A]">
+          3. Verify Details on Official Company Portals
+        </h2>
+        <p className="text-sm text-[#475569] leading-relaxed">
+          When you click &ldquo;Apply on company site,&rdquo; you leave {settings.site_name} for
+          the employer&rsquo;s website or designated recruitment portal. Before submitting personal
+          information or relying on role specifics, always verify the job title, requirements, and
+          instructions directly on that official source.
+        </p>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-lg font-bold text-[#0F172A]">
+          4. Recruitment Fraud Warning — Never Pay for a Job
+        </h2>
+        <p className="text-sm text-[#475569] leading-relaxed">
+          {settings.site_name} does not charge candidates to browse openings, join our WhatsApp
+          community, or apply for roles. Legitimate employers do not ask applicants for registration
+          fees, refundable deposits, laptop/training fees, bank OTPs, or paid interview passes. Be
+          cautious if anyone contacts you via unverified personal numbers or asks for money in the
+          name of a listed company.
+        </p>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-lg font-bold text-[#0F172A]">
+          5. No Guarantee of Employment or Update Timing
+        </h2>
+        <p className="text-sm text-[#475569] leading-relaxed">
+          Using {settings.site_name} or joining our optional WhatsApp Community does not guarantee
+          shortlisting, interview calls, selection, or uninterrupted update timing. All hiring
+          decisions rest strictly with the respective employers.
+        </p>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-lg font-bold text-[#0F172A]">6. Report Suspicious or Expired Jobs</h2>
+        <p className="text-sm text-[#475569] leading-relaxed">
+          If you spot an expired link, incorrect job detail, or suspicious recruitment activity on{' '}
+          {settings.site_name}, please{' '}
+          <Link to="/report-job" className="text-[#4F46E5] font-medium underline">
+            submit a report here
+          </Link>{' '}
+          or email{' '}
           <a href={`mailto:${SITE_META.contactEmail}`} className="text-[#4F46E5] underline">
             {SITE_META.contactEmail}
           </a>{' '}
-          from your official company email domain.
+          so we can investigate and take it down if needed.
         </p>
       </section>
     </InfoPageLayout>

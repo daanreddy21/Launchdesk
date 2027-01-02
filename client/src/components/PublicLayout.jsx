@@ -2,27 +2,16 @@ import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { Bookmark, Rss, Mail, MessageCircle, Menu, X } from 'lucide-react';
 import { LaunchdeskLogo } from './LaunchdeskLogo';
-import { AlertModal } from './AlertModal';
 import { SavedJobsDrawer } from './SavedJobsDrawer';
 import { useSavedJobs } from '../context/SavedJobsContext';
 import { useSettings } from '../context/SettingsContext';
 import { getRssUrl } from '../lib/api';
 import { SITE_META } from '../config/siteMeta';
 
-export function PublicLayout({ children, onOpenAlerts }) {
+export function PublicLayout({ children }) {
   const { savedIds, setDrawerOpen } = useSavedJobs();
   const { settings } = useSettings();
-  const [alertsOpen, setAlertsOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-
-  const handleAlertsClick = () => {
-    setMobileNavOpen(false);
-    if (onOpenAlerts) {
-      onOpenAlerts();
-    } else {
-      setAlertsOpen(true);
-    }
-  };
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A]">
@@ -70,13 +59,15 @@ export function PublicLayout({ children, onOpenAlerts }) {
             >
               Companies
             </NavLink>
-            <button
-              type="button"
-              onClick={handleAlertsClick}
-              className="px-3 py-2 rounded-lg text-sm font-medium text-[#64748B] hover:text-[#0F172A] hover:bg-slate-50 transition-colors"
+            <a
+              href={SITE_META.whatsappCommunityUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium text-[#64748B] hover:text-[#15803D] hover:bg-emerald-50 transition-colors"
             >
-              Alerts
-            </button>
+              <MessageCircle className="w-4 h-4 text-[#16A34A]" aria-hidden="true" />
+              <span>Join WhatsApp</span>
+            </a>
           </nav>
 
           <div className="flex items-center gap-2 shrink-0">
@@ -142,13 +133,16 @@ export function PublicLayout({ children, onOpenAlerts }) {
             >
               Companies
             </NavLink>
-            <button
-              type="button"
-              onClick={handleAlertsClick}
-              className="w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-[#0F172A] hover:bg-slate-50 transition-colors"
+            <a
+              href={SITE_META.whatsappCommunityUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setMobileNavOpen(false)}
+              className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-medium text-[#0F172A] hover:bg-emerald-50 hover:text-[#15803D] transition-colors"
             >
-              Job alerts
-            </button>
+              <MessageCircle className="w-4 h-4 text-[#16A34A]" aria-hidden="true" />
+              <span>Join WhatsApp</span>
+            </a>
           </nav>
         )}
       </header>
@@ -191,13 +185,14 @@ export function PublicLayout({ children, onOpenAlerts }) {
                   </Link>
                 </li>
                 <li>
-                  <button
-                    type="button"
-                    onClick={handleAlertsClick}
-                    className="py-0.5 hover:text-[#4F46E5] transition-colors"
+                  <a
+                    href={SITE_META.whatsappCommunityUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-block py-0.5 hover:text-[#4F46E5] transition-colors"
                   >
-                    Job alerts
-                  </button>
+                    WhatsApp Community
+                  </a>
                 </li>
                 <li>
                   <Link to="/faq" className="inline-block py-0.5 hover:text-[#4F46E5] transition-colors">
@@ -325,7 +320,6 @@ export function PublicLayout({ children, onOpenAlerts }) {
         </div>
       </footer>
 
-      <AlertModal open={alertsOpen} onClose={() => setAlertsOpen(false)} />
       <SavedJobsDrawer />
     </div>
   );

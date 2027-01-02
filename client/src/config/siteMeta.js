@@ -9,7 +9,7 @@ export const SITE_META = {
   whatsappCommunityUrl:
     'https://chat.whatsapp.com/J7rOir9g3QS5zuOacnFCp6?s=cl&p=a&iam=2',
 
-  // Configuration placeholders — must be completed and reviewed before production launch
+  // Public operator, jurisdiction, and policy metadata
   operatorLegalName: 'LaunchDesk Jobs',
   registeredLocation: 'Andhra Pradesh, India',
   grievanceOfficerName: 'LaunchDesk Jobs',

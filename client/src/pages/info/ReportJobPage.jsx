@@ -164,7 +164,7 @@ export function ReportJobPage() {
               required
               value={jobRef}
               onChange={(e) => setJobRef(e.target.value)}
-              placeholder="e.g. Data Analyst Intern (#3) or https://..."
+              placeholder="e.g. Software Engineer (#24) or https://..."
               className="w-full rounded-xl border border-[#E2E8F0] px-3.5 py-2.5 text-sm text-[#0F172A]"
             />
           </div>

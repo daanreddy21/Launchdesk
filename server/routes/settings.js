@@ -104,37 +104,4 @@ router.put('/settings', requireAuth, async (req, res) => {
   }
 });
 
-// POST /api/alerts (Public job seeker saved search / email alert subscription)
-router.post('/alerts', async (req, res) => {
-  try {
-    const { email, query = '', filters = {} } = req.body || {};
-    const cleanEmail = String(email || '').trim().toLowerCase();
-    if (!cleanEmail || cleanEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      return res.status(400).json({ error: 'Please enter a valid email address' });
-    }
-    const cleanQuery = String(query || '').trim().slice(0, 200);
-    const safeFilters =
-      filters && typeof filters === 'object' && !Array.isArray(filters) ? filters : {};
-    const filtersJson = JSON.stringify(safeFilters);
-    if (filtersJson.length > 2000) {
-      return res.status(400).json({ error: 'Filter payload too large' });
-    }
-
-    const { rows } = await pool.query(
-      `INSERT INTO saved_searches (email, query, filters)
-       VALUES ($1, $2, $3::jsonb)
-       RETURNING id, query, filters, created_at`,
-      [cleanEmail, cleanQuery, filtersJson]
-    );
-
-    return res.status(201).json({
-      alert: rows[0],
-      message: `Job alert saved for ${cleanEmail}`,
-    });
-  } catch (err) {
-    console.error('Create alert error:', err);
-    return res.status(500).json({ error: 'Failed to save job alert' });
-  }
-});
-
 module.exports = router;

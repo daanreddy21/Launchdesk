@@ -74,8 +74,8 @@ export function ContactPage() {
             <MessageCircle className="w-4 h-4 text-[#10B981]" aria-hidden="true" />
             <span>WhatsApp community</span>
           </div>
-          <p className="text-xs text-[#64748B]">
-            Join our community group for updates on newly posted openings and discussions:
+          <p className="text-xs text-[#64748B] leading-relaxed">
+            Discover the latest job openings, internships and career opportunities by joining our WhatsApp community. Get job updates in one place without creating an account on Launchdesk.
           </p>
           <a
             href={SITE_META.whatsappCommunityUrl}

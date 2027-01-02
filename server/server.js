@@ -100,7 +100,7 @@ const apiLimiter = createRateLimiter({
 });
 
 app.use('/api/auth/login', loginLimiter);
-app.use(['/api/reports', '/api/alerts'], (req, res, next) =>
+app.use('/api/reports', (req, res, next) =>
   req.method === 'POST' ? publicSubmitLimiter(req, res, next) : next()
 );
 app.use('/api/jobs/:id/click', clickLimiter);

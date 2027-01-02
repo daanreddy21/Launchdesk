@@ -106,6 +106,7 @@ export default function App() {
                 <Route path="/" element={<HomePage />} />
                 <Route path="/jobs/:id" element={<JobDetailPage />} />
                 <Route path="/companies" element={<CompaniesPage />} />
+                <Route path="/alerts" element={<Navigate to="/contact" replace />} />
 
                 {/* Public Information & Legal Pages */}
                 <Route path="/about" element={<AboutPage />} />

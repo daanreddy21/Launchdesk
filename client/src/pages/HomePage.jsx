@@ -6,7 +6,7 @@ import {
   Bookmark,
   SlidersHorizontal,
   ArrowRight,
-  Bell,
+  MessageCircle,
   X,
   Briefcase,
   RefreshCw,
@@ -17,7 +17,6 @@ import {
 } from 'lucide-react';
 import { PublicLayout } from '../components/PublicLayout';
 import { CompanyAvatar } from '../components/CompanyAvatar';
-import { AlertModal } from '../components/AlertModal';
 import { RichText } from '../components/RichText';
 import { AdSlot } from '../components/AdSlot';
 import { useSavedJobs } from '../context/SavedJobsContext';
@@ -26,6 +25,7 @@ import { cachedGet } from '../lib/api';
 import { formatRelativeTime, formatShortDate } from '../lib/format';
 import { usePageMeta } from '../lib/seo';
 import { ADSENSE_CONFIG } from '../lib/adsense';
+import { SITE_META } from '../config/siteMeta';
 
 const JOB_TYPES = ['Full-time', 'Part-time', 'Internship', 'Contract'];
 const WORK_MODES = ['Remote', 'Hybrid', 'On-site'];
@@ -75,7 +75,6 @@ export function HomePage() {
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState('');
   const [selectedJobId, setSelectedJobId] = useState(null);
-  const [alertModalOpen, setAlertModalOpen] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   usePageMeta({
@@ -329,7 +328,7 @@ export function HomePage() {
   );
 
   return (
-    <PublicLayout onOpenAlerts={() => setAlertModalOpen(true)}>
+    <PublicLayout>
       {/* Hero Banner */}
       <section className="bg-[#0F172A] text-white border-b border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
@@ -429,13 +428,6 @@ export function HomePage() {
                 >
                   Search jobs
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setAlertModalOpen(true)}
-                  className="px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-[#0F172A] hover:bg-slate-50 text-sm font-medium transition-colors whitespace-nowrap"
-                >
-                  Save this search
-                </button>
               </div>
             </form>
           </search>
@@ -490,14 +482,6 @@ export function HomePage() {
             >
               <SlidersHorizontal className="w-4 h-4 text-[#4F46E5]" aria-hidden="true" />
               <span>Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setAlertModalOpen(true)}
-              className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl bg-white border border-[#E2E8F0] text-sm font-medium text-[#0F172A] hover:bg-slate-50"
-            >
-              <Bell className="w-4 h-4 text-[#4F46E5]" aria-hidden="true" />
-              <span>Save search</span>
             </button>
           </div>
 
@@ -616,8 +600,8 @@ export function HomePage() {
                 <p className="text-xs text-[#64748B] mt-1 max-w-xs mx-auto">
                   Try widening your search keywords, changing location, or clearing active filters.
                 </p>
-                <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
-                  {hasActiveFilters && (
+                {hasActiveFilters && (
+                  <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
                     <button
                       type="button"
                       onClick={clearAllFilters}
@@ -625,15 +609,8 @@ export function HomePage() {
                     >
                       Clear all filters
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setAlertModalOpen(true)}
-                    className="px-4 py-2 rounded-xl border border-[#E2E8F0] bg-white text-xs font-medium text-[#0F172A] hover:bg-slate-50"
-                  >
-                    Alert me when posted
-                  </button>
-                </div>
+                  </div>
+                )}
               </div>
             ) : (
               <div className="space-y-3">
@@ -899,18 +876,35 @@ export function HomePage() {
         </div>
       </section>
 
-      <AlertModal
-        open={alertModalOpen}
-        onClose={() => setAlertModalOpen(false)}
-        initialQuery={appliedQuery || queryInput}
-        initialFilters={{
-          location: appliedLocation || locationInput,
-          job_type: selectedJobTypes,
-          work_mode: selectedWorkModes,
-          experience: selectedExperience,
-          category: selectedCategory,
-        }}
-      />
+      {/* WhatsApp Community Banner */}
+      <section
+        aria-labelledby="whatsapp-community-heading"
+        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2 pb-4"
+      >
+        <div className="bg-white rounded-2xl border border-[#E2E8F0] p-6 sm:p-8 flex flex-col md:flex-row md:items-center md:justify-between gap-5">
+          <div className="max-w-2xl space-y-2">
+            <h2 id="whatsapp-community-heading" className="text-lg sm:text-xl font-bold text-[#0F172A]">
+              Stay Updated with Launchdesk
+            </h2>
+            <p className="text-sm text-[#64748B] leading-relaxed">
+              Discover the latest job openings, internships and career opportunities by joining our
+              WhatsApp community. Get job updates in one place without creating an account on
+              Launchdesk.
+            </p>
+          </div>
+          <div className="shrink-0">
+            <a
+              href={SITE_META.whatsappCommunityUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#4F46E5] hover:bg-[#4338CA] text-white text-sm font-semibold transition-colors shadow-sm w-full sm:w-auto"
+            >
+              <MessageCircle className="w-4 h-4" aria-hidden="true" />
+              <span>Join WhatsApp Community</span>
+            </a>
+          </div>
+        </div>
+      </section>
     </PublicLayout>
   );
 }

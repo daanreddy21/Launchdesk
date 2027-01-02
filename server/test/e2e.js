@@ -374,8 +374,12 @@ async function runTests() {
       filters: { work_mode: ['Remote'] },
     }),
   });
-  assert.strictEqual(alertRes.status, 201);
-  console.log('✓ 8. Companies, CSV export, and Job Alerts verified');
+  assert.strictEqual(
+    alertRes.status,
+    404,
+    'Discontinued POST /api/alerts must not accept new email alert subscriptions'
+  );
+  console.log('✓ 8. Companies, CSV export, and discontinued /api/alerts rejection verified');
 
   // 9. SEO & Crawlability: dynamic sitemap.xml, robots.txt, and X-Robots-Tag
   const sitemapRes = await fetch(`${FRONTEND_BASE}/sitemap.xml`);

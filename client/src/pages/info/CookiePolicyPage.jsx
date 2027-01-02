@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom';
 import { InfoPageLayout } from '../../components/InfoPageLayout';
 import { useSettings } from '../../context/SettingsContext';
 import { SITE_META } from '../../config/siteMeta';
@@ -9,42 +8,48 @@ export function CookiePolicyPage() {
   return (
     <InfoPageLayout
       title="Cookie Policy"
-      subtitle={`Effective date: ${SITE_META.policyEffectiveDate} · How cookies and browser storage are used on ${settings.site_name}.`}
-      badge="Cookies & storage"
+      subtitle={`Effective ${SITE_META.policyEffectiveDate} · Clear summary of browser storage and cookies on ${settings.site_name}`}
+      badge="Cookies & browser storage"
       currentPath="/cookie-policy"
     >
-      <section className="space-y-2.5">
-        <h2 className="text-base font-bold text-[#0F172A]">1. Current browser storage usage</h2>
-        <p>
-          In its current codebase, {settings.site_name} does <strong>not</strong> set advertising
-          cookies or third-party behavioral tracking cookies. Instead, the application uses standard
-          browser storage (<code className="text-xs bg-slate-100 px-1 py-0.5 rounded">localStorage</code>{' '}
-          and <code className="text-xs bg-slate-100 px-1 py-0.5 rounded">sessionStorage</code>) for
-          strictly functional purposes:
+      <section className="space-y-2">
+        <h2 className="text-lg font-bold text-[#0F172A]">
+          1. How {settings.site_name} Uses Browser Storage Today
+        </h2>
+        <p className="text-sm text-[#475569] leading-relaxed">
+          For regular visitors and job seekers, {settings.site_name} does not currently set
+          marketing, analytics, or advertising cookies in your browser. Instead, we rely only on
+          minimal local browser storage to keep essential bookmarking and administrative sign-in
+          features working.
         </p>
+      </section>
 
+      <section className="space-y-2">
+        <h2 className="text-lg font-bold text-[#0F172A]">2. Specific Storage Keys Used</h2>
         <div className="overflow-x-auto border border-[#E2E8F0] rounded-xl">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B]">
-                <th scope="col" className="py-2.5 px-4 font-semibold">Storage Key</th>
-                <th scope="col" className="py-2.5 px-4 font-semibold">Type</th>
-                <th scope="col" className="py-2.5 px-4 font-semibold">Purpose</th>
+          <table className="w-full text-left text-xs text-[#475569]">
+            <thead className="bg-[#F8FAFC] text-[#0F172A] border-b border-[#E2E8F0]">
+              <tr>
+                <th className="px-4 py-2.5 font-semibold">Storage Key</th>
+                <th className="px-4 py-2.5 font-semibold">Where</th>
+                <th className="px-4 py-2.5 font-semibold">Purpose</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E2E8F0]">
               <tr>
-                <td className="py-2.5 px-4 font-mono text-[#0F172A]">launchdesk_saved_jobs</td>
-                <td className="py-2.5 px-4">localStorage</td>
-                <td className="py-2.5 px-4">
-                  Remembers job IDs you bookmarked using the Save button on your device.
+                <td className="px-4 py-2.5 font-mono text-[#0F172A]">launchdesk_saved_jobs</td>
+                <td className="px-4 py-2.5">localStorage</td>
+                <td className="px-4 py-2.5">
+                  Functional — stores job IDs you bookmark locally on your device without needing an
+                  account.
                 </td>
               </tr>
               <tr>
-                <td className="py-2.5 px-4 font-mono text-[#0F172A]">launchdesk_token</td>
-                <td className="py-2.5 px-4">localStorage / sessionStorage</td>
-                <td className="py-2.5 px-4">
-                  Strictly for authenticated Admin Console sessions (<code className="font-mono">/admin/*</code>); not used for job seekers.
+                <td className="px-4 py-2.5 font-mono text-[#0F172A]">launchdesk_token</td>
+                <td className="px-4 py-2.5">localStorage / sessionStorage</td>
+                <td className="px-4 py-2.5">
+                  Essential (Admin only) — keeps an authorized administrator signed into the admin
+                  console.
                 </td>
               </tr>
             </tbody>
@@ -52,79 +57,36 @@ export function CookiePolicyPage() {
         </div>
       </section>
 
-      <section className="space-y-2.5">
-        <h2 className="text-base font-bold text-[#0F172A]">
-          2. Third-party &amp; Google AdSense cookies (when enabled)
+      <section className="space-y-2">
+        <h2 className="text-lg font-bold text-[#0F172A]">
+          3. Third-Party Links, WhatsApp &amp; Future Advertising
         </h2>
-        <p className="text-xs font-medium text-[#4F46E5] bg-[#EEF2FF] border border-[#4F46E5]/20 rounded-xl px-3.5 py-2.5">
-          Status: {SITE_META.adsenseStatusNote}
+        <p className="text-sm text-[#475569] leading-relaxed">
+          We do not currently run Google Analytics, Meta Pixel, or third-party ad-tracking scripts
+          on {settings.site_name}. If you follow a link to an employer&rsquo;s career portal or join
+          our optional WhatsApp Community, those external websites and apps may set their own
+          cookies or storage under their own policies.
         </p>
-        <p>
-          When Google AdSense or third-party advertising partners are enabled on{' '}
-          {settings.site_name}, Google and its partners may place and read cookies (such as{' '}
-          <code className="text-xs bg-slate-100 px-1 py-0.5 rounded">__gads</code> and{' '}
-          <code className="text-xs bg-slate-100 px-1 py-0.5 rounded">__gpi</code>) or use
-          advertising identifiers in your browser to serve and measure advertisements, prevent
-          ad fraud, and (where permitted) personalize ads based on your visits to this or other
-          websites. See{' '}
-          <a
-            href="https://policies.google.com/technologies/partner-sites"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-[#4F46E5] underline"
-          >
-            how Google uses information from sites or apps that use our services
-          </a>{' '}
-          for full details. Before personalized advertising cookies are set for visitors in regions
-          governed by consent mandates (such as the EEA, UK, and Switzerland under Google&apos;s EU
-          User Consent Policy), a Google-certified Consent Management Platform (CMP) will be used to
-          obtain and respect your consent choices.
+        <p className="text-sm text-[#475569] leading-relaxed">{SITE_META.adsenseStatusNote}</p>
+        <p className="text-sm text-[#475569] leading-relaxed">
+          If Google AdSense or another advertising service is introduced in the future, this Cookie
+          Policy and any applicable visitor consent controls will be updated before live ads are
+          enabled.
         </p>
       </section>
 
-      <section className="space-y-2.5">
-        <h2 className="text-base font-bold text-[#0F172A]">3. Managing your preferences</h2>
-        <ul className="list-disc pl-5 space-y-1.5">
-          <li>
-            You can clear or block cookies and{' '}
-            <code className="text-xs bg-slate-100 px-1 py-0.5 rounded">localStorage</code> via your
-            browser&apos;s privacy settings at any time.
-          </li>
-          <li>
-            When personalized advertising is active, you can manage or opt out via{' '}
-            <a
-              href="https://www.google.com/settings/ads"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-[#4F46E5] underline"
-            >
-              Google Ads Settings
-            </a>{' '}
-            or{' '}
-            <a
-              href="https://optout.aboutads.info/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-[#4F46E5] underline"
-            >
-              aboutads.info
-            </a>
-            .
-          </li>
-        </ul>
+      <section className="space-y-2">
+        <h2 className="text-lg font-bold text-[#0F172A]">4. Managing Your Browser Storage</h2>
+        <p className="text-sm text-[#475569] leading-relaxed">
+          You can clear <code className="text-xs bg-slate-100 px-1 py-0.5 rounded">localStorage</code>{' '}
+          and cookies anytime in your browser&rsquo;s privacy or site-data settings. Clearing local
+          storage will also remove your locally bookmarked jobs list. Questions? Write to{' '}
+          <a href={`mailto:${SITE_META.contactEmail}`} className="text-[#4F46E5] underline">
+            {SITE_META.contactEmail}
+          </a>
+          .
+        </p>
       </section>
-
-      <p className="text-xs text-[#64748B]">
-        For more details, review our{' '}
-        <Link to="/privacy-policy" className="text-[#4F46E5] underline">
-          Privacy Policy
-        </Link>{' '}
-        or contact{' '}
-        <a href={`mailto:${SITE_META.contactEmail}`} className="text-[#4F46E5] underline">
-          {SITE_META.contactEmail}
-        </a>
-        .
-      </p>
     </InfoPageLayout>
   );
 }
