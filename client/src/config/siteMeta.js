@@ -12,7 +12,7 @@ export const SITE_META = {
   // Configuration placeholders — must be completed and reviewed before production launch
   operatorLegalName: 'LaunchDesk Jobs',
   registeredLocation: 'Andhra Pradesh, India',
-  grievanceOfficerName: 'Daan Reddy A',
+  grievanceOfficerName: 'LaunchDesk Jobs',
   governingJurisdiction: 'Andhra Pradesh, India',
   policyEffectiveDate: '30 December 2026',
   get adsenseStatusNote() {
