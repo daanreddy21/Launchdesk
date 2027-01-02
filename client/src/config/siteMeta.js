@@ -11,9 +11,9 @@ export const SITE_META = {
 
   // Configuration placeholders — must be completed and reviewed before production launch
   operatorLegalName: 'LaunchDesk Jobs',
-  registeredLocation: 'Tirupati, Andhra Pradesh, India',
+  registeredLocation: 'Andhra Pradesh, India',
   grievanceOfficerName: 'Daan Reddy A',
-  governingJurisdiction: 'Tirupati, Andhra Pradesh, India',
+  governingJurisdiction: 'Andhra Pradesh, India',
   policyEffectiveDate: '30 December 2026',
   get adsenseStatusNote() {
     return isAdSenseLive()
